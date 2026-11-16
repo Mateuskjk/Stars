@@ -25,7 +25,7 @@ describe('MCP', () => {
     const client = await connect('u-dono-a', 'DONO', 'dono.a@lexgroup.com.br');
     const { tools } = await client.listTools();
     const writes = tools.filter((t) => t.annotations?.readOnlyHint === false);
-    expect(writes.map((t) => t.name).sort()).toEqual(['atualizar_atividade', 'comentar_atividade', 'criar_atividade', 'mover_atividade']);
+    expect(writes.map((t) => t.name).sort()).toEqual(['atualizar_atividade', 'comentar_atividade', 'criar_atividade', 'criar_projeto', 'mover_atividade']);
     for (const t of writes) expect(t.annotations?.destructiveHint, t.name).toBe(true);
     await client.close();
   });
@@ -42,5 +42,49 @@ describe('MCP', () => {
     const r = await client.callTool({ name: 'criar_atividade', arguments: { titulo: 'x' } });
     expect(r.isError).toBe(true);
     await client.close();
+  });
+
+  it('Supervisor cria projeto no setor pelo MCP e já põe atividade nele', async () => {
+    const client = await connect('u-gestor-a', 'GESTOR', 'gestor.a@lexgroup.com.br');
+    const criado = await client.callTool({
+      name: 'criar_projeto',
+      arguments: { nome: 'lex-pdf', descricao: 'Word para PDF', setor: 'setor 1', situacao: 'EM_ANDAMENTO' },
+    });
+    expect(criado.isError, text(criado)).toBeFalsy();
+    const { id } = JSON.parse(text(criado));
+    const { rows } = await env.db.query(`select descricao, situacao, "setorId", "responsavelId", "tenantId" from "Projeto" where id = $1`, [id]);
+    expect(rows[0]).toEqual({ descricao: 'Word para PDF', situacao: 'EM_ANDAMENTO', setorId: IDS.setorDoAtendente, responsavelId: 'u-gestor-a', tenantId: A });
+
+    const atividade = JSON.parse(text(await client.callTool({ name: 'criar_atividade', arguments: { titulo: 'v0.8.0', projeto: 'lex-pdf' } })));
+    const { rows: ativ } = await env.db.query<{ projetoId: string }>(`select "projetoId" from "Atividade" where id = $1`, [atividade.id]);
+    expect(ativ[0].projetoId).toBe(id);
+    await client.close();
+  });
+
+  it('setor que não existe: diz as opções e não cria o projeto', async () => {
+    const client = await connect('u-gestor-a', 'GESTOR', 'gestor.a@lexgroup.com.br');
+    const r = await client.callTool({ name: 'criar_projeto', arguments: { nome: 'Sem setor certo', setor: 'Setor B' } });
+    expect(r.isError).toBe(true);
+    const opcoes = text(r).split('Opções:')[1];
+    expect(opcoes).toContain('Setor 1');
+    expect(opcoes).not.toContain('Setor B'); // setor de outra empresa não aparece nem é aceito
+    const { rows } = await env.db.query(`select 1 from "Projeto" where nome = 'Sem setor certo'`);
+    expect(rows).toEqual([]);
+    await client.close();
+  });
+
+  it('Atendente e Observador não criam projeto pelo MCP', async () => {
+    for (const [usuarioId, papel, email] of [
+      ['u-atendente-a', 'ATENDENTE', 'atendente.a@lexgroup.com.br'],
+      ['u-observador-a', 'OBSERVADOR', 'observador.a@lexgroup.com.br'],
+    ]) {
+      const client = await connect(usuarioId, papel, email);
+      const r = await client.callTool({ name: 'criar_projeto', arguments: { nome: `Recusado ${papel}` } });
+      expect(r.isError, papel).toBe(true);
+      expect(text(r)).toMatch(/Só Admin e Supervisor|só leitura/);
+      await client.close();
+    }
+    const { rows } = await env.db.query(`select 1 from "Projeto" where nome like 'Recusado%'`);
+    expect(rows).toEqual([]);
   });
 });
