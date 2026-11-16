@@ -12,7 +12,7 @@ import { db } from './db';
 import { Session } from './auth';
 import { meOf, seesAllTenants, tenantsOf, visibleActivitySql, visibleProjectSql } from './data';
 import { HttpError, ensureSchema } from './schema';
-import { applyActivity, createActivity, visibleActivity } from './writes';
+import { applyActivity, createActivity, createProject, visibleActivity } from './writes';
 import { SCOPE, appUrl, consentRouter, oauthProvider, sessionFromAuth } from './mcp-oauth';
 
 const STATUS = ['RASCUNHO', 'PRONTO', 'EM_EXECUCAO', 'EM_REVISAO', 'CONCLUIDO'] as const;
@@ -265,6 +265,39 @@ export function buildServer(s: Session | null) {
   );
 
   // ----- Escrita -----
+  server.registerTool(
+    'criar_projeto',
+    {
+      title: 'Criar projeto',
+      description: 'Cria um projeto (só Admin e Supervisor). Você fica de responsável. Depois, use criar_atividade com o nome dele.',
+      inputSchema: {
+        empresa: z.string().max(200).optional(),
+        nome: z.string().min(1).max(120),
+        descricao: z.string().max(5000).optional(),
+        setor: z.string().max(200).optional().describe('Nome do setor'),
+        situacao: z.enum(['NAO_INICIADO', 'EM_ANDAMENTO', 'PARADO', 'CONCLUIDO']).optional().describe('Padrão: NAO_INICIADO'),
+      },
+      annotations: write,
+    },
+    (a) =>
+      run(s, async (s) => {
+        const tenant = await resolveTenant(s, a.empresa);
+        const body: Record<string, unknown> = { tenantId: tenant.id, nome: a.nome };
+        if (a.descricao) body['descricao'] = a.descricao;
+        if (a.situacao) body['situacao'] = a.situacao;
+        if (a.setor) {
+          const { rows } = await db().query<{ id: string; nome: string }>(`select id, nome from "Setor" where "tenantId" = $1 and not arquivado order by nome`, [tenant.id]);
+          const setor = rows.find((r) => r.nome.toLowerCase() === a.setor!.trim().toLowerCase());
+          if (!setor) throw new HttpError(404, `Setor "${a.setor}" não encontrado. Opções: ${rows.map((r) => r.nome).join(', ')}.`);
+          body['setorId'] = setor.id;
+        }
+        const id = await tx((client) => createProject(client, s, body));
+        const { rows } = await db().query<{ numero: number }>(`select numero from "Projeto" where id = $1`, [id]);
+        console.log(`[mcp] ${s.email} criou o projeto ${rows[0]?.numero} em ${tenant.nome}`);
+        return { criado: true, numero: rows[0]?.numero, id, nome: a.nome, empresa: tenant.nome };
+      }),
+  );
+
   server.registerTool(
     'criar_atividade',
     {

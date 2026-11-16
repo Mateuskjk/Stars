@@ -526,6 +526,22 @@ async function patchEquipe(client: PoolClient, id: string, tenantId: string, bod
   await saveExtra(client, 'equipe', id, tenantId, body['extra']);
 }
 
+// Cria o projeto (tela ou Claude): só Admin e Supervisor; quem cria fica de responsável, a não ser que venha outro
+export async function createProject(client: PoolClient, s: Session, body: Record<string, unknown>) {
+  const tenantId = nonEmpty(body['tenantId'], 60, 'empresa');
+  const me = manager(s, tenantId).usuarioId;
+  const id = newId();
+  await lockTenant(client, tenantId);
+  await client.query(
+    `insert into "Projeto" (id, numero, nome, "dataInicio", "responsavelId", "tenantId", "atualizadoEm")
+     values ($1, (select coalesce(max(numero), 0) + 1 from "Projeto" where "tenantId" = $3), $2, now(), $4, $3, now())`,
+    [id, nonEmpty(body['nome'], 120, 'nome'), tenantId, me],
+  );
+  const { nome: _n, tenantId: _t, ...rest } = body;
+  await patchProjeto(client, id, tenantId, rest);
+  return id;
+}
+
 async function patchProjeto(client: PoolClient, id: string, tenantId: string, body: Record<string, unknown>) {
   const sets: string[] = [];
   const values: unknown[] = [];
@@ -740,21 +756,7 @@ function configRoutes(router: Router) {
   // Projetos
   router.post(
     '/projetos',
-    write(async (client, req, s) => {
-      const body = (req.body ?? {}) as Record<string, unknown>;
-      const tenantId = nonEmpty(body['tenantId'], 60, 'empresa');
-      const me = manager(s, tenantId).usuarioId;
-      const id = newId();
-      await lockTenant(client, tenantId);
-      await client.query(
-        `insert into "Projeto" (id, numero, nome, "dataInicio", "responsavelId", "tenantId", "atualizadoEm")
-         values ($1, (select coalesce(max(numero), 0) + 1 from "Projeto" where "tenantId" = $3), $2, now(), $4, $3, now())`,
-        [id, nonEmpty(body['nome'], 120, 'nome'), tenantId, me],
-      );
-      const { nome: _n, tenantId: _t, ...rest } = body;
-      await patchProjeto(client, id, tenantId, rest);
-      return { id };
-    }),
+    write(async (client, req, s) => ({ id: await createProject(client, s, (req.body ?? {}) as Record<string, unknown>) })),
   );
   router.patch(
     '/projetos/:id',
