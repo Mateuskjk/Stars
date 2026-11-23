@@ -42,6 +42,8 @@ export const routes: Routes = [
   { path: 'empresas/:id/setores/:sectorId', loadComponent: () => import('./companies/sector-page').then((m) => m.SectorPage) },
   { path: 'empresas/:id', loadComponent: () => import('./companies/company-page').then((m) => m.CompanyPage) },
   { path: 'convite', loadComponent: () => import('./members/invite').then((m) => m.Invite) },
+  // Link externo de um cartão (só leitura)
+  { path: 'c/:token', loadComponent: () => import('./public-card/public-card').then((m) => m.PublicCard) },
   {
     path: 'configuracoes',
     children: [

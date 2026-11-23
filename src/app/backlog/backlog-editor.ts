@@ -7,12 +7,13 @@ import { PeoplePicker } from '../members/people-picker';
 import { ApiSync } from '../api/api-sync';
 import { Attachments } from '../attachments/attachments';
 import { SprintStore } from '../planning/sprint-store';
+import { ShareLink } from './share-link';
 import { BacklogItem, BacklogStatus, BacklogStore, emptyItem, newId, tagColor } from './backlog-store';
 
 // Modal do cartão de atividade (criar, editar, anexos, excluir).
 // Usado no Backlog e na página do setor: abre por cima da tela atual, sem trocar de página.
 @Component({
-  imports: [PeoplePicker, Attachments],
+  imports: [PeoplePicker, Attachments, ShareLink],
   selector: 'app-backlog-editor',
   templateUrl: './backlog-editor.html',
 })

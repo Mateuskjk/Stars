@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { aiRouter } from './server/ai';
 import { cronRouter, dailyAnalysisRouter } from './server/daily-ai';
 import { invitesRouter, resendInviteRouter } from './server/invites';
+import { publicCardRouter, shareLinksRouter } from './server/share-links';
 import { authRouter, requireAuth } from './server/auth';
 import { googleRouter } from './server/google-auth';
 import { domainsRouter } from './server/domains';
@@ -70,6 +71,9 @@ app.use('/api/data', accountRouter());
 app.use('/api/data', attachmentsRouter());
 app.use('/api/data', dailyAnalysisRouter());
 app.use('/api/data', resendInviteRouter());
+app.use('/api/data', shareLinksRouter());
+// Link externo do cartão (sem login, só leitura)
+app.use('/api/publico', publicCardRouter());
 
 /**
  * Rotinas do Cron da Vercel (vercel.json): análise diária da IA dos Dashboards às 10h de Brasília.

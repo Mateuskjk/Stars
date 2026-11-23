@@ -144,6 +144,11 @@
           <span class="modal__hint">Atividade conjunta: aparece e conta para cada pessoa escolhida.</span>
         </div>
 
+        <div class="modal__field">
+          <span class="modal__label">Compartilhar com quem é de fora</span>
+          <app-share-link [activityId]="dbId()" />
+        </div>
+
         <label class="modal__field">
           <span class="modal__label">Setor</span>
           <select class="modal__input" (change)="patch({ sectorId: +$any($event.target).value || undefined })">

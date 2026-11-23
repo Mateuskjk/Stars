@@ -5,6 +5,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'projetos/:id', renderMode: RenderMode.Client },
   { path: 'empresas/:id', renderMode: RenderMode.Client },
   { path: 'empresas/:id/setores/:sectorId', renderMode: RenderMode.Client },
+  { path: 'c/:token', renderMode: RenderMode.Client }, // link externo de um cartão (o token só existe no navegador)
   {
     path: '**',
     renderMode: RenderMode.Prerender

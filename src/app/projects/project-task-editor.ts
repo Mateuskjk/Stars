@@ -1,3 +1,4 @@
+import { ShareLink } from '../backlog/share-link';
 import { SprintStore } from '../planning/sprint-store';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { PeopleStore } from '../members/people-store';
@@ -11,7 +12,7 @@ const POINTS = [1, 2, 3, 5, 8, 13];
 // Modal do cartão de atividade de projeto (página do projeto): ver, editar e excluir
 @Component({
   selector: 'app-project-task-editor',
-  imports: [Attachments],
+  imports: [Attachments, ShareLink],
   templateUrl: './project-task-editor.html',
 })
 export class ProjectTaskEditor {
