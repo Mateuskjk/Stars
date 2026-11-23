@@ -22,6 +22,7 @@ import { csrfGuard } from '../security-headers';
 import { aiRouter } from '../ai';
 import { cronRouter, dailyAnalysisRouter } from '../daily-ai';
 import { invitesRouter, resendInviteRouter } from '../invites';
+import { publicCardRouter, shareLinksRouter } from '../share-links';
 import { migrateAll } from '../migrate-all';
 
 export const A = 'tenant-a';
@@ -129,6 +130,8 @@ export async function startTestEnv(): Promise<TestEnv> {
   app.use('/api/data', attachmentsRouter());
   app.use('/api/data', dailyAnalysisRouter());
   app.use('/api/data', resendInviteRouter());
+  app.use('/api/data', shareLinksRouter());
+  app.use('/api/publico', publicCardRouter());
   app.use('/api/cron', cronRouter());
   app.use('/api/v1', publicApiRouter());
   app.use('/api/internal', requireAuth, publicApiInternalRouter());

@@ -69,6 +69,11 @@
             </select>
           </label>
 
+          <div class="modal__field">
+            <span class="modal__label">Compartilhar com quem é de fora</span>
+            <app-share-link [activityId]="dbId()" />
+          </div>
+
           <label class="modal__field">
             <span class="modal__label">Pontos</span>
             <select class="modal__input" (change)="patch({ points: +$any($event.target).value })">

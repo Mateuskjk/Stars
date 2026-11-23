@@ -8,6 +8,7 @@ import { Login } from './login/login';
 import { seasonOf } from './season';
 import { SeasonMark } from './season-mark';
 import { Invite } from './members/invite';
+import { PublicCard } from './public-card/public-card';
 import { Loader } from './loader/loader';
 import { initials } from './format';
 import { SessionStore } from './api/session';
@@ -19,7 +20,7 @@ type Menu = 'nav' | 'notifications';
 const THEME_KEY = 'stars.theme';
 
 @Component({
-  imports: [Assistant, Invite, Login, SeasonMark, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Loader],
+  imports: [Assistant, Invite, PublicCard, Login, SeasonMark, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Loader],
   selector: 'app-root',
   templateUrl: './app.html',
   host: {
@@ -66,6 +67,7 @@ export class App {
   );
   // Link do e-mail de convite (/convite?email=…): sem sessão, mostra a tela de ativar a conta no lugar do login
   protected readonly invitePage = typeof location !== 'undefined' && location.pathname.startsWith('/convite');
+  protected readonly publicCardPage = typeof location !== 'undefined' && location.pathname.startsWith('/c/');
 
   // Data comemorativa de hoje (Natal, Novembro Azul…): tema da página e o símbolo ao lado da logo
   protected readonly season = computed(() => (this.account.account().seasonalThemes ? seasonOf(new Date()) : null));

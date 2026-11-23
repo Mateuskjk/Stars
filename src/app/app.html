@@ -289,6 +289,11 @@
     @defer (on immediate) {
       <main class="login login--invite"><app-invite /></main>
     }
+  } @else if (publicCardPage) {
+    <!-- Link externo de um cartão (/c/…): quem é de fora vê o cartão sem precisar de login -->
+    @defer (on immediate) {
+      <main class="public-card__page"><app-public-card /></main>
+    }
   } @else {
     @defer (on immediate) {
       <app-login />
