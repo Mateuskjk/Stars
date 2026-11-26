@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiSync, backlogStatus, dbStatusOf } from './api-sync';
-import { BacklogStore } from '../backlog/backlog-store';
+import { BacklogStore, newId } from '../backlog/backlog-store';
 import { CompanyStore } from '../companies/company-store';
 import { SectorStore } from '../companies/sector-store';
 import { MembersStore } from '../members/members-store';
@@ -28,7 +28,11 @@ const DATA: Record<string, unknown> = {
   ],
   '/api/data/sprints': [{ id: 'sp1', nome: 'Sprint 14 [06/10 à 15/10]', situacao: 'ATIVA', tenantId: 'tA', inicio: null, fim: null }],
   '/api/data/atividades': [
-    atividade({ id: 'a1', sprintId: 'sp1', setorGeral: 's1', status: 'EM_EXECUCAO', compartilhadoCom: ['u2'] }),
+    atividade({
+      id: 'a1', sprintId: 'sp1', setorGeral: 's1', status: 'EM_EXECUCAO', compartilhadoCom: ['u2'],
+      subtarefas: [{ id: 'st1', titulo: 'Levantar dados', feito: true }, { id: 'st2', titulo: 'Revisar', feito: false }],
+      comentarios: [{ id: 'c1', autor: 'Beto', texto: 'Primeiro', em: '2026-10-02T10:00:00' }],
+    }),
     atividade({ id: 'a2', projetoId: 'p1', status: 'CONCLUIDO', estimativa: 3 }),
     atividade({ id: 'a3', status: 'RASCUNHO' }),
     atividade({ id: 'a4', status: 'PRONTO', responsavelId: 'u2' }), // sem marcação: setor do responsável
@@ -43,7 +47,8 @@ describe('ApiSync', () => {
     calls = [];
     vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
       if (init.method && init.method !== 'GET' && url.startsWith('/api/data')) calls.push({ url, method: init.method, body: JSON.parse(String(init.body)) });
-      return Promise.resolve(new Response(JSON.stringify(DATA[url] ?? { id: 'novo' }), { status: 200 }));
+      const write = !!init.method && init.method !== 'GET'; // gravação: devolve o id criado
+      return Promise.resolve(new Response(JSON.stringify(write ? { id: 'novo' } : (DATA[url] ?? { id: 'novo' })), { status: 200 }));
     });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -90,6 +95,49 @@ describe('ApiSync', () => {
     TestBed.tick();
     await new Promise((r) => setTimeout(r));
     expect(calls).toEqual([{ url: '/api/data/atividades/a1', method: 'PATCH', body: { status: 'EM_REVISAO', bloqueado: true, colunaSprint: 'review' } }]);
+  });
+
+  it('subatividade e comentário novos não se confundem com os que vieram do banco', async () => {
+    const sync = TestBed.inject(ApiSync);
+    await sync.load({ nome: 'Ana Dona', email: 'ana@x.test', memberships: [] });
+    const backlog = TestBed.inject(BacklogStore);
+    const card = backlog.items()[0];
+    // ids únicos: uma subatividade nova nunca repete o id de uma antiga
+    const fresh = { id: newId(), title: 'Publicar', done: false };
+    const ids = [...card.subtasks.map((st) => st.id), ...card.comments.map((c) => c.id), fresh.id];
+    expect(new Set(ids).size).toBe(ids.length);
+
+    // como o painel salva: lista nova de subatividades + comentário novo no fim
+    backlog.save({
+      ...card,
+      subtasks: [...card.subtasks.map((st) => ({ ...st, done: true })), fresh],
+      comments: [...card.comments, { id: newId(), author: 'Você', text: 'Comentário novo', time: new Date() }],
+    });
+    TestBed.tick();
+    await new Promise((r) => setTimeout(r));
+    expect(calls).toEqual([
+      {
+        url: '/api/data/atividades/a1',
+        method: 'PATCH',
+        body: { subtarefas: [{ titulo: 'Levantar dados', feito: true }, { titulo: 'Revisar', feito: true }, { titulo: 'Publicar', feito: false }] },
+      },
+      { url: '/api/data/atividades/a1', method: 'PATCH', body: { comentario: 'Comentário novo' } },
+    ]);
+  });
+
+  it('comentário feito num cartão novo vai para o banco logo depois de criado', async () => {
+    const sync = TestBed.inject(ApiSync);
+    await sync.load({ nome: 'Ana Dona', email: 'ana@x.test', memberships: [] });
+    const backlog = TestBed.inject(BacklogStore);
+    const { emptyItem } = await import('../backlog/backlog-store');
+    backlog.save({ ...emptyItem('to-refine'), name: 'Nova', companyId: 1, comments: [{ id: newId(), author: 'Você', text: 'Logo de cara', time: new Date() }] });
+    TestBed.tick();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['POST', '/api/data/atividades'],
+      ['PATCH', '/api/data/atividades/novo'],
+    ]);
+    expect(calls[1].body).toEqual({ comentario: 'Logo de cara' });
   });
 
   it('grava as configurações: setor, cargo do membro e projeto', async () => {

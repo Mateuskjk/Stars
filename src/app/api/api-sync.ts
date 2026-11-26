@@ -2,7 +2,7 @@ import { Injectable, effect, inject, untracked } from '@angular/core';
 import { api } from './http';
 import { SessionStore } from './session';
 import { datesFromName } from './sprint-dates';
-import { BACKLOG_COLUMNS, BacklogItem, BacklogStatus, BacklogStore, emptyItem } from '../backlog/backlog-store';
+import { BACKLOG_COLUMNS, BacklogItem, BacklogStatus, BacklogStore, emptyItem, newId } from '../backlog/backlog-store';
 import { Company, CompanyStore, DEFAULT_VIEW } from '../companies/company-store';
 import { SPRINT_COLUMNS, SectorStore } from '../companies/sector-store';
 import { MembersStore, Member, Role, defaultPermissions } from '../members/members-store';
@@ -386,7 +386,6 @@ export class ApiSync {
     this.taskTenant.clear();
     const backlogIds = new Set(BACKLOG_COLUMNS.map((c) => c.id as string));
     const sprintIds = new Set(SPRINT_COLUMNS.map((c) => c.id as string));
-    let commentId = 1;
     for (const a of atividades) {
       if (a.projetoId && excluidos.has(a.projetoId)) continue;
       const sprint = a.sprintId ? sprintById.get(a.sprintId) : undefined;
@@ -435,8 +434,8 @@ export class ApiSync {
         sharedWith: a.compartilhadoCom.map(nameOf).filter(Boolean),
         locked: !!a.bloqueioMotivo,
         planning: a.planning === 'waiting' || a.planning === 'ready' ? a.planning : undefined,
-        subtasks: (a.subtarefas ?? []).map((st, i) => ({ id: i + 1, title: st.titulo, done: st.feito })),
-        comments: (a.comentarios ?? []).map((c) => ({ id: commentId++, author: c.autor ?? '—', text: c.texto, time: new Date(c.em) })),
+        subtasks: (a.subtarefas ?? []).map((st) => ({ id: newId(), title: st.titulo, done: st.feito })),
+        comments: (a.comentarios ?? []).map((c) => ({ id: newId(), author: c.autor ?? '—', text: c.texto, time: new Date(c.em) })),
         companyId: ids.empresa.num(a.tenantId),
         sprintId: sprint?.id,
         sectorId: setor && ids.setor.has(setor) ? ids.setor.num(setor) : undefined,
@@ -543,15 +542,18 @@ export class ApiSync {
       if (!tenantId) continue;
       const dbId = this.ids.atividade.db(item.id);
       const fields = this.itemFields(item, tenantId);
+      // O id do banco é lido na hora de enviar: a atividade pode ter acabado de ser criada
+      const path = () => `/data/atividades/${this.ids.atividade.db(item.id)}`;
+      // Comentário novo = o que não estava no último estado gravado (pelo objeto, não pelo id)
+      const newComments = item.comments.filter((c) => !before?.comments.includes(c));
       if (!dbId && !before) {
         this.itemTenant.set(item.id, tenantId);
         this.send('/data/atividades', 'POST', { ...fields, tenantId }, (r) => r?.id && this.ids.atividade.link(r.id, item.id));
+        // comentários feitos antes de a atividade existir no banco vão logo depois de criada
+        for (const c of newComments) this.send(path, 'PATCH', { comentario: c.text });
         continue;
       }
       const diff = ApiSync.changed(before ? this.itemFields(before, tenantId) : {}, fields);
-      const newComments = item.comments.filter((c) => !before?.comments.some((b) => b.id === c.id));
-      // O id do banco é lido na hora de enviar: a atividade pode ter acabado de ser criada
-      const path = () => `/data/atividades/${this.ids.atividade.db(item.id)}`;
       if (Object.keys(diff).length) this.send(path, 'PATCH', diff);
       for (const c of newComments) this.send(path, 'PATCH', { comentario: c.text });
     }

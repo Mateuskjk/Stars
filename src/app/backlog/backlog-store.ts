@@ -83,7 +83,10 @@ function stamp(before: BacklogItem | undefined, after: BacklogItem): BacklogItem
   return { ...after, addedAt, doneAt };
 }
 
-let nextId = 1;
+// Id único (na sessão) de subatividades e comentários — os que vêm do banco usam o mesmo contador, então uma
+// subatividade nova nunca repete o id de uma antiga (marcar/remover uma não mexe na outra).
+// Começa em 1000 para não esbarrar nos ids fixos dos exemplos.
+let nextId = 1000;
 export const newId = () => nextId++;
 
 export function emptyItem(status: BacklogStatus = 'to-refine'): BacklogItem {
