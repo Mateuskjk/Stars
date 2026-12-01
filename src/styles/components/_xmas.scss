@@ -1,0 +1,158 @@
+// Natal na tela de login (src/app/login/xmas.ts): enfeites no painel da marca e, com o comando secreto,
+// neve, trenó e música.
+
+// ---------- Enfeites (dezembro): bolas penduradas, árvore piscando e presentes ----------
+.xmas-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  &__baubles {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    animation: xmas-swing 4s ease-in-out infinite alternate;
+    transform-origin: top center;
+  }
+
+  &__tree {
+    position: absolute;
+    top: 96px;
+    right: 32px;
+    width: clamp(120px, 18vw, 200px);
+    filter: drop-shadow(0 10px 24px rgb(0 0 0 / 35%));
+  }
+
+  &__gifts {
+    position: absolute;
+    top: calc(96px + clamp(120px, 18vw, 200px) * 1.24);
+    right: 24px;
+    width: clamp(110px, 15vw, 160px);
+  }
+
+  &__light {
+    animation: xmas-blink 1.6s ease-in-out infinite alternate;
+  }
+}
+
+// Slides em vermelho e verde no Natal
+.login--xmas .login__slide:nth-child(odd) {
+  --slide-color: #c1121f !important;
+}
+
+.login--xmas .login__slide:nth-child(even) {
+  --slide-color: #1f7a3a !important;
+}
+
+// ---------- Neve ----------
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    top: -12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgb(255 255 255 / 80%);
+    opacity: 0.9;
+    animation: xmas-fall linear infinite;
+  }
+}
+
+// ---------- Trenó cruzando a tela ----------
+.xmas-sleigh {
+  position: fixed;
+  top: 12vh;
+  left: 0;
+  z-index: 51;
+  width: min(420px, 70vw);
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 35%));
+  animation: xmas-fly 14s linear infinite;
+}
+
+// ---------- Player da música ----------
+.xmas-music {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 52;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgb(20 20 30 / 85%);
+  color: #fff;
+  font-size: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+
+  p {
+    margin: 0;
+    text-align: center;
+  }
+
+  kbd {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgb(255 255 255 / 15%);
+    font-family: inherit;
+  }
+}
+
+@keyframes xmas-fall {
+  to {
+    transform: translate(30px, 105vh);
+  }
+}
+
+@keyframes xmas-fly {
+  from {
+    transform: translate(-110%, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate(50vw, 6vh) rotate(2deg);
+  }
+  to {
+    transform: translate(110vw, -2vh) rotate(-4deg);
+  }
+}
+
+@keyframes xmas-blink {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes xmas-swing {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+// Quem pediu ao sistema para reduzir movimento: enfeites parados (a neve e o trenó só aparecem com o comando secreto)
+@media (prefers-reduced-motion: reduce) {
+  .xmas-decor__baubles,
+  .xmas-decor__light {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .xmas-decor__tree,
+  .xmas-decor__gifts {
+    display: none;
+  }
+}
