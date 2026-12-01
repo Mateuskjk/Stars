@@ -1,4 +1,5 @@
-import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { Component, DestroyRef, afterNextRender, inject, input, signal } from '@angular/core';
+import { Xmas } from './xmas';
 import { SessionStore } from '../api/session';
 import { api } from '../api/http';
 
@@ -56,9 +57,12 @@ export function safeNext(value: string | null) {
 // Tela de entrada: e-mail e senha do sistema atual (tabela de usuários do banco) ou conta do Google
 @Component({
   selector: 'app-login',
+  imports: [Xmas],
   templateUrl: './login.html',
 })
 export class Login {
+  // Período de Natal (tema da data ligado): enfeites e slides em vermelho e verde
+  readonly natal = input(false);
   protected readonly session = inject(SessionStore);
   protected readonly busy = signal(false);
   protected readonly error = signal('');

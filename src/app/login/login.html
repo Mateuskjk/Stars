@@ -1,4 +1,4 @@
-<main class="login">
+<main class="login" [class.login--xmas]="natal()">
   <!-- Painel da marca: slides de apresentação, cada um com a sua cor -->
   <section
     class="login__hero"
@@ -51,6 +51,7 @@
         ></button>
       }
     </div>
+    <app-xmas [decor]="natal()" />
   </section>
 
   <!-- Formulário -->
