@@ -7,6 +7,7 @@ import { Assistant } from './ai/assistant';
 import { Login } from './login/login';
 import { seasonOf } from './season';
 import { SeasonMark } from './season-mark';
+import { Xmas } from './login/xmas';
 import { Invite } from './members/invite';
 import { PublicCard } from './public-card/public-card';
 import { Loader } from './loader/loader';
@@ -20,7 +21,7 @@ type Menu = 'nav' | 'notifications';
 const THEME_KEY = 'stars.theme';
 
 @Component({
-  imports: [Assistant, Invite, PublicCard, Login, SeasonMark, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Loader],
+  imports: [Assistant, Invite, PublicCard, Login, SeasonMark, Xmas, NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet, Loader],
   selector: 'app-root',
   templateUrl: './app.html',
   host: {

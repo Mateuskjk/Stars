@@ -3,8 +3,8 @@ import { Component, DestroyRef, afterNextRender, inject, input, signal } from '@
 // Comandos secretos da tela de login (digitados fora dos campos do formulário)
 export const XMAS_ON = 'hohoho';
 export const XMAS_OFF = 'chega';
-// Música de fundo: arquivo em public/natal/ (não vem com o código; coloque um MP3 com licença de uso)
-export const XMAS_SONG = '/natal/last-christmas.mp3';
+// Música de fundo (public/natal/)
+export const XMAS_SONG = '/natal/jingle_bells.mp3';
 
 // Guarda as últimas teclas e diz qual comando acabou de ser digitado
 export function commandTyped(buffer: string, key: string): { buffer: string; command: 'on' | 'off' | null } {
@@ -92,6 +92,8 @@ export function commandTyped(buffer: string, key: string): { buffer: string; com
 export class Xmas {
   // Enfeites do painel da marca (só no período de Natal)
   readonly decor = input(false);
+  // Escuta os comandos secretos (neve, trenó e música). A instância do app (todas as telas) escuta; a do login só desenha os enfeites
+  readonly secret = input(true);
   protected readonly on = signal(false);
   protected readonly off = XMAS_OFF;
 
@@ -116,6 +118,7 @@ export class Xmas {
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      if (!this.secret()) return;
       let buffer = '';
       const onKey = (e: KeyboardEvent) => {
         // Nada do que é digitado nos campos (e-mail e senha) conta como comando
@@ -127,7 +130,7 @@ export class Xmas {
       document.addEventListener('keydown', onKey);
       destroyRef.onDestroy(() => {
         document.removeEventListener('keydown', onKey);
-        this.song?.pause(); // entrou no sistema: a música para junto com a tela de login
+        this.song?.pause();
       });
     });
   }
